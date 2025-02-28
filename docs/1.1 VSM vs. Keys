@@ -1,0 +1,126 @@
+# Résumé des clés gérées par le VSM (avec niveaux SA)
+
+Dans notre VSM, toutes les clés sont générées ou dérivées à partir de la seed principale, avec une hiérarchie claire pour les certificats. Voici le résumé mis à jour avec les dépendances correctes.
+
+
+
+## Hypothèses générales
+- **Seed principale** : Disponible en entrée (pas de coût de récupération initial).
+- **HMAC-Sha512** : Utilisé pour la dérivation déterministe, coût constant O(1) pour une taille de données fixe (seed + sel).
+- **RSA 2048** : Génération classique ou déterministe implique des calculs exponentiels, mais optimisés dans `rcgen`.
+- **Ed25519** : Génération rapide basée sur la courbe Edwards25519.
+
+
+
+---
+
+## 1. Clé de la CA Racine (SA Niveau 0)
+- **Type** : RSA 2048 bits
+- **Génération** : Déterministe
+  - **Méthode** : Dérivée de la seed principale via HMAC-Sha512 avec le sel `"root_ca"`.
+  - **Implémentation** : `KeyPair::from_seed_unchecked(&root_seed[..32], &rcgen::PKCS_RSA_SHA256)`.
+- **Rôle** : Racine de confiance, signe le certificat de la sous-CA.
+- **Complexité** : O(k^3) (~10^6 opérations pour RSA 2048).
+- **Coût** : ~1-5 ms.
+- **Mémoire** : ~10 Ko (clé + certificat PEM).
+
+## 2. Clé de la Sous-CA (SA Niveau 1)
+- **Type** : RSA 2048 bits
+- **Génération** : Déterministe
+  - **Méthode** : Dérivée de la seed principale via HMAC-Sha512 avec le sel `"sub_ca"`.
+  - **Dépendance** : Signée par la CA racine (SA Niveau 0).
+  - **Implémentation** : `KeyPair::from_seed_unchecked(&sub_seed[..32], &rcgen::PKCS_RSA_SHA256)` + signature par `root_ca`.
+- **Rôle** : Signe les certificats des utilisateurs pour mTLS.
+- **Complexité** : O(k^3) (génération + signature RSA).
+- **Coût** : ~2-10 ms (inclut la récupération de la CA racine).
+- **Mémoire** : ~10 Ko.
+
+## 3. Clé des utilisateurs (SA Niveau 2 - Authentification)
+- **Type** : RSA 2048 bits
+- **Génération** : Classique (non déterministe)
+  - **Méthode** : Générée aléatoirement avec `KeyPair::generate()`.
+  - **Dépendance** : Signée par la sous-CA (SA Niveau 1).
+  - **Implémentation** : `KeyPair::generate()` + signature par `sub_ca`.
+- **Rôle** : Authentification mTLS avec Keycloak.
+- **Complexité** : O(k^3) (génération + signature RSA).
+- **Coût** : ~2-10 ms (inclut la récupération de la sous-CA).
+- **Mémoire** : ~10 Ko.
+
+## 4. Clé pour les droits (SA Niveau 2 - Autorisations)
+- **Type** : Ed25519
+- **Génération** : Déterministe
+  - **Méthode** : Dérivée via HMAC-Sha512 avec le sel `"rights"`, basée sur un index utilisateur (ex. : `m/<index>/0`).
+  - **Implémentation** : `SigningKey::from_bytes`.
+- **Rôle** : Signe les autorisations (`shared_with`).
+- **Complexité** : O(1).
+- **Coût** : <1 ms.
+- **Mémoire** : ~64 octets.
+
+## 5. Clé des passkeys (SA Niveau 3 - WebAuthn)
+- **Type** : Ed25519
+- **Génération** : Déterministe
+  - **Méthode** : Dérivée via HMAC-Sha512 avec un hash du service (ex. : `m/<index>/<hash(service)>`).
+  - **Implémentation** : `SigningKey::from_bytes`.
+- **Rôle** : Signe les challenges WebAuthn.
+- **Complexité** : O(1).
+- **Coût** : <1 ms.
+- **Mémoire** : ~64 octets.
+
+## Tableau récapitulatif
+
+| Clé                | Type       | Génération      | Complexité | Coût CPU       | Mémoire     |
+|--------------------|------------|-----------------|------------|----------------|-------------|
+| CA Racine          | RSA 2048   | Déterministe    | O(k^3)     | ~1-5 ms        | ~10 Ko      |
+| Sous-CA            | RSA 2048   | Déterministe    | O(k^3)     | ~2-10 ms       | ~10 Ko      |
+| Certificat User    | RSA 2048   | Classique       | O(k^3)     | ~2-10 ms       | ~10 Ko      |
+| Droits (m/42/0)    | Ed25519    | Déterministe    | O(1)       | <1 ms          | ~64 octets  |
+| Passkeys (m/42/<hash>) | Ed25519 | Déterministe    | O(1)       | <1 ms          | ~64 octets  |
+| AES (optionnel)    | AES-256    | Déterministe    | O(1)       | <0.1 ms        | 32 octets   |
+
+- **k** : Taille de la clé RSA (2048 bits).
+- **Coût CPU** : Estimé sur un CPU moderne (ex. : Intel i7, ~3 GHz).
+- **Mémoire** : Taille approximative en mémoire vive.
+
+## Observations
+- **RSA (CA et Users)** : Le coût le plus élevé (O(k^3)) vient de la génération et signature RSA, mais reste acceptable (<10 ms par récupération).
+- **Ed25519 (Droits et Passkeys)** : Très rapide (O(1), <1 ms), idéal pour les opérations fréquentes comme les signatures WebAuthn.
+- **Déterministe vs Classique** : Les clés déterministes (CA, droits, passkeys) sont recalculables sans stockage, tandis que les clés RSA utilisateurs classiques nécessitent une génération à chaque fois (mais cela n’impacte pas la sécurité grâce à la signature par la sous-CA).
+
+
+## Conclusion
+La récupération des clés est efficace :
+- Les clés RSA (CA et utilisateurs) ont un coût modéré (~10 ms max), acceptable pour des opérations d’authentification peu fréquentes.
+- Les clés Ed25519 (droits et passkeys) sont quasi instantanées (<1 ms), parfaites pour les passkeys WebAuthn.
+- La seed comme source unique élimine le besoin de stockage, réduisant les risques d’exposition.
+
+---
+
+## Schéma avec niveaux SA
+
+```mermaid
+graph TD
+    A[**Seed Principale**] --> B[**SA Niveau 0**<br>CA Racine RSA 2048 Déterministe<br>**Méthode**: HMAC-Sha512_root_ca<br>**Rôle**: Racine de confiance]
+    B --> C[**SA Niveau 1**<br>Sous-CA RSA 2048 Déterministe<br>**Méthode**: HMAC-Sha512_sub_ca<br>**Rôle**: Signe certificats utilisateurs]
+
+    C --> D1[**SA Niveau 2**<br>Certificat User m/42<br>**Rôle**: Authentification mTLS]
+    C --> D2[**SA Niveau 2**<br>Certificat User m/43<br>**Rôle**: Authentification mTLS]
+
+    A --> Z1[User m/42<br>**Rôle**: Dérivation par utilisateur]
+    A --> Z2[User m/43<br>**Rôle**: Dérivation par utilisateur]
+
+    Z1 --> E1[**SA Niveau 2**<br>Droits m/42/0<br>Ed25519 Déterministe<br>**Méthode**: HMAC-Sha512_rights<br>**Rôle**: Signatures shared_with]
+    Z2 --> E2[**SA Niveau 2**<br>Droits m/43/0<br>Ed25519 Déterministe<br>**Méthode**: HMAC-Sha512_rights<br>**Rôle**: Signatures shared_with]
+
+    Z1 --> F1[**SA Niveau 3**<br>Passkey m/42<br>Ed25519 Déterministe<br>**Méthode**: HMAC-Sha512_hash_google<br>**Rôle**: Challenges WebAuthn]
+  
+    Z2 --> F3[**SA Niveau 3**<br>Passkey m/43<br>Ed25519 Déterministe<br>**Méthode**: HMAC-Sha512_hash_google<br>**Rôle**: Challenges WebAuthn]
+
+    D1 --> G1[mTLS Keycloak m/42]
+    D2 --> G2[mTLS Keycloak m/43]
+    E1 --> H1[Signatures shared_with m/42]
+    E2 --> H2[Signatures shared_with m/43]
+    F1 --> I1[Challenges WebAuthn m/42/google]
+    F1 --> I2[Challenges WebAuthn m/42/amazon]
+    F3 --> I3[Challenges WebAuthn m/43/google]
+    F3 --> I4[Challenges WebAuthn m/43/...]
+```
