@@ -1,0 +1,18 @@
+Seuils acceptables proposés
+1. Génération des certificats utilisateur
+Seuil : 2 administrateurs (CLU).
+
+Justification : Vous avez explicitement indiqué que "2 admin pour un user est suffisant". Cela introduit un contrôle partagé, réduisant les risques d'abus tout en restant pratique.
+
+2. Réinitialisation du VSM
+Seuil suggéré : K concepteurs sur N, avec K > N/2.
+Par exemple, si vous avez 5 concepteurs (N = 5), un seuil de K = 3 signifie qu'il faut au moins 3 concepteurs pour réinitialiser le VSM. Un seuil de K = 4 serait plus strict.
+
+Justification : En utilisant un schéma de partage de secret (comme celui de Shamir, qui semble implicite dans votre système), un seuil supérieur à la moitié garantit qu'une majorité doit collaborer pour réinitialiser le VSM, équilibrant sécurité et accessibilité. Le choix exact dépend du nombre total de concepteurs (N) et du niveau de sécurité souhaité.
+
+3. Création d'un nouvel administrateur
+Seuil suggéré : M concepteurs sur N, avec M ≥ 2.
+Idéalement, aligner M sur le seuil K de la réinitialisation (par exemple, M = K = 3 si N = 5) pour maintenir une cohérence dans la sécurité.
+
+Justification : Créer un nouvel administrateur est une action sensible. Vous n’avez pas précisé de seuil exact, mais un minimum de 2 concepteurs semble raisonnable. Un seuil plus élevé (comme K) pourrait renforcer la sécurité.
+
