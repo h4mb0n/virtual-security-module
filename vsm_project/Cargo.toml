@@ -1,0 +1,27 @@
+[package]
+name = "vsm_project"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+actix-web = "4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0.12" 
+log = "0.4"       
+env_logger = "0.11" 
+
+# Crypto
+rand = { version = "0.8", features = ["std_rng"] }
+bip39 = "2.1.0"
+slip10 = "0.4.3" # Pour une dérivation HD simple compatible Ed25519
+ed25519-dalek = { version = "2.1", features = ["rand_core", "serde"] }
+rcgen = "0.13.2"
+sha2 = "0.10.9"
+hmac = "0.12.1"
+
+# Shamir Secret Sharing
+sharks = "0.5.0" 
+
+hex = "0.4"
+time = { version = "0.3", features = ["macros", "serde"] }
