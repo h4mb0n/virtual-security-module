@@ -2,7 +2,7 @@
 
 Src : WIP
 Docs : ok
-PPT : 
+PPT : ok VSM + Retex draft
 
 
 ## 1- Projet Rust implémentant les fonctionnalités 
