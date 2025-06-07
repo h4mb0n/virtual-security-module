@@ -1,65 +1,70 @@
 # Virtual Security Module over Confidential Container
 
+Src : WIP
+Docs : ok
+PPT : 
+
+
 ## 1- Projet Rust implémentant les fonctionnalités 
 
-vsm_project/
-├── Cargo.toml         # Dépendances du projet (serde, crypto libs, web framework, etc.)
-├── src/
-│   ├── main.rs        # Point d'entrée : initialisation, lancement du serveur API
-│   ├── lib.rs         # Optionnel : si le cœur est aussi une bibliothèque
-│   ├── error.rs       # Définition des erreurs personnalisées pour l'application
-│   ├── config.rs      # Chargement et gestion de la configuration (seuils SSS, algos, etc.)
-│   │
-│   ├── api/           # Gestion des requêtes externes (ex: via mTLS)
-│   │   ├── mod.rs
-│   │   ├── handlers.rs  # Fonctions répondant aux endpoints (init, sign, manage_user...)
-│   │   ├── middleware.rs# Gestion de l'authentification (mTLS, validation JWT Keycloak)
-│   │   └── schemas.rs   # Structures de données pour les requêtes/réponses (sérialisation/désérialisation)
-│   │
-│   ├── core/          # Logique centrale et état du VSM
-│   │   ├── mod.rs
-│   │   ├── vsm.rs       # Structure principale du VSM, gestion de l'état global
-│   │   ├── state.rs     # Chargement/Sauvegarde de l'état chiffré du VSM
-│   │   └── init.rs      # Logique d'initialisation (/initialize), gestion seed/SSS
-│   │
-│   ├── crypto/        # Opérations et primitives cryptographiques
-│   │   ├── mod.rs
-│   │   ├── algorithms.rs# Constantes/Enums pour les algorithmes supportés (RSA, Ed25519...)
-│   │   ├── bip39.rs     # Génération/validation de seed phrases
-│   │   ├── hd_wallet.rs # Dérivation de clés HD (pour droits, passkeys)
-│   │   ├── pki.rs       # Gestion de la PKI : CA Racine, Sous-CAs, génération/signature certificats
-│   │   ├── shamir.rs    # Implémentation du Partage de Secret de Shamir (SSS)
-│   │   ├── signing.rs   # Logique de signature (WebAuthn, autorisations)
-│   │   └── storage.rs   # Chiffrement/Déchiffrement sécurisé des clés stockées (clés PKI)
-│   │
-│   ├── models/        # Modèles de données internes du domaine
-│   │   ├── mod.rs
-│   │   ├── user.rs      # Représentation d'un utilisateur
-│   │   ├── group.rs     # Représentation d'un groupe
-│   │   ├── credential.rs# Représentation d'une passkey/credential
-│   │   ├── role.rs      # Représentation des rôles (Fondateur, Admin, User, RA Agent)
-│   │   └── authorization.rs # Représentation des autorisations signées
-│   │
-│   ├── services/      # Logique métier de haut niveau (workflows)
-│   │   ├── mod.rs
-│   │   ├── user_service.rs # Création/Révocation utilisateurs, gestion certificats
-│   │   ├── group_service.rs# Création/Gestion groupes, membres, clés
-│   │   ├── auth_service.rs # Logique liée aux flux d'authentification mTLS/JWT
-│   │   └── webauthn_service.rs # Traitement spécifique aux flux WebAuthn (signature challenge)
-│   │
-│   ├── storage/       # Abstraction pour la persistance (si nécessaire au-delà de core::state)
-│   │   ├── mod.rs
-│   │   ├── interface.rs # Traits définissant l'interface de stockage
-│   │   └── encrypted_file.rs # Implémentation (ex: fichier chiffré)
-│   │
-│   └── utils/         # Fonctions utilitaires diverses (logging, conversions...)
-│       ├── mod.rs
-│       └── logger.rs    # Configuration du logging sécurisé
-│
-└── tests/             # Tests unitaires et d'intégration
-    ├── core_tests.rs
-    ├── crypto_tests.rs
-    └── ...
+vsm_project/  
+├── Cargo.toml         # Dépendances du projet (serde, crypto libs, web framework, etc.)  
+├── src/  
+│   ├── main.rs        # Point d'entrée : initialisation, lancement du serveur API  
+│   ├── lib.rs         # Optionnel : si le cœur est aussi une bibliothèque  
+│   ├── error.rs       # Définition des erreurs personnalisées pour l'application  
+│   ├── config.rs      # Chargement et gestion de la configuration (seuils SSS, algos, etc.)  
+│   │  
+│   ├── api/           # Gestion des requêtes externes (ex: via mTLS)  
+│   │   ├── mod.rs  
+│   │   ├── handlers.rs  # Fonctions répondant aux endpoints (init, sign, manage_user...)  
+│   │   ├── middleware.rs# Gestion de l'authentification (mTLS, validation JWT Keycloak)  
+│   │   └── schemas.rs   # Structures de données pour les requêtes/réponses (sérialisation/désérialisation)  
+│   │  
+│   ├── core/          # Logique centrale et état du VSM  
+│   │   ├── mod.rs  
+│   │   ├── vsm.rs       # Structure principale du VSM, gestion de l'état global  
+│   │   ├── state.rs     # Chargement/Sauvegarde de l'état chiffré du VSM  
+│   │   └── init.rs      # Logique d'initialisation (/initialize), gestion seed/SSS  
+│   │  
+│   ├── crypto/        # Opérations et primitives cryptographiques  
+│   │   ├── mod.rs  
+│   │   ├── algorithms.rs# Constantes/Enums pour les algorithmes supportés (RSA, Ed25519...)  
+│   │   ├── bip39.rs     # Génération/validation de seed phrases  
+│   │   ├── hd_wallet.rs # Dérivation de clés HD (pour droits, passkeys)  
+│   │   ├── pki.rs       # Gestion de la PKI : CA Racine, Sous-CAs, génération/signature certificats  
+│   │   ├── shamir.rs    # Implémentation du Partage de Secret de Shamir (SSS)  
+│   │   ├── signing.rs   # Logique de signature (WebAuthn, autorisations)  
+│   │   └── storage.rs   # Chiffrement/Déchiffrement sécurisé des clés stockées (clés PKI)  
+│   │  
+│   ├── models/        # Modèles de données internes du domaine  
+│   │   ├── mod.rs  
+│   │   ├── user.rs      # Représentation d'un utilisateur  
+│   │   ├── group.rs     # Représentation d'un groupe  
+│   │   ├── credential.rs# Représentation d'une passkey/credential  
+│   │   ├── role.rs      # Représentation des rôles (Fondateur, Admin, User, RA Agent)  
+│   │   └── authorization.rs # Représentation des autorisations signées  
+│   │  
+│   ├── services/      # Logique métier de haut niveau (workflows)  
+│   │   ├── mod.rs  
+│   │   ├── user_service.rs # Création/Révocation utilisateurs, gestion certificats  
+│   │   ├── group_service.rs# Création/Gestion groupes, membres, clés  
+│   │   ├── auth_service.rs # Logique liée aux flux d'authentification mTLS/JWT  
+│   │   └── webauthn_service.rs # Traitement spécifique aux flux WebAuthn (signature challenge)  
+│   │  
+│   ├── storage/       # Abstraction pour la persistance (si nécessaire au-delà de core::state)  
+│   │   ├── mod.rs  
+│   │   ├── interface.rs # Traits définissant l'interface de stockage  
+│   │   └── encrypted_file.rs # Implémentation (ex: fichier chiffré)  
+│   │  
+│   └── utils/         # Fonctions utilitaires diverses (logging, conversions...)  
+│       ├── mod.rs  
+│       └── logger.rs    # Configuration du logging sécurisé  
+│  
+└── tests/             # Tests unitaires et d'intégration  
+    ├── core_tests.rs  
+    ├── crypto_tests.rs  
+    └── ...  
 
 
 **Explication :**
